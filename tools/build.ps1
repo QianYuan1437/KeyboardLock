@@ -16,7 +16,7 @@ try {
     $vendor = 'build/vendor/Interception'
     Copy-Item "$vendor/library/x64/interception.dll" $out -Force
     Copy-Item "$vendor/licenses/non-commercial-usage/LGPL 3.0.txt" "$out/Interception-LGPL.txt" -Force
-    Copy-Item LICENSE,THIRD_PARTY.md $out -Force
+    Copy-Item LICENSE,THIRD_PARTY.md,licenses/GPL-3.0.txt $out -Force
     $refs = @('WindowsBase','PresentationFramework','PresentationCore') | ForEach-Object { "/r:$fw/WPF/$_.dll" }
     $flags = @('/nologo','/warnaserror+','/codepage:65001','/optimize+','/platform:x64','/r:System.Xaml.dll','/resource:src/Window.xaml,Window.xaml') + $refs
     $sources = @(Get-ChildItem src/*.cs | ForEach-Object FullName)

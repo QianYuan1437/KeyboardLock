@@ -4,7 +4,6 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
-
 namespace KeyboardLock
 {
     internal enum KeyState { Ready, Disabled, Fault }
@@ -64,8 +63,6 @@ namespace KeyboardLock
             out uint type, [Out] byte[] bytes, ref uint length, uint flags);
         [DllImport("cfgmgr32.dll")]
         private static extern uint CM_Get_DevNode_Status(out uint status, out uint problem, uint node, uint flags);
-
-
 
         private static void Check(uint result, string action)
         {

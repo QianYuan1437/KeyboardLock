@@ -8,6 +8,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: ./tools/build.ps1 -Test
+      - name: Start and close the packaged application
+        run: |
+          $app = Start-Process ./build/KeyboardLock/KeyboardLock.exe -PassThru -WindowStyle Hidden
+          try {
+            if (!$app.WaitForInputIdle(15000)) { throw 'Application did not initialize' }
+            for ($n=0; $n -lt 60 -and !$app.MainWindowHandle; $n++) {
+              Start-Sleep -Milliseconds 150
+              $app.Refresh()
+            }
+            if (!$app.CloseMainWindow() -or !$app.WaitForExit(5000) -or $app.ExitCode -ne 0) {
+              throw 'Window did not close cleanly'
+            }
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -28,7 +28,7 @@
 - Windows 原生只读测试会枚举当前键盘并实际调用随包 DLL。驱动未安装时，关闭按钮应不可用。
 - 独立虚拟机测试设计为在一次性 Windows 11 来宾里安装驱动，以相同的 F6 测试 PS/2 键盘关闭、USB 键盘放行和 PS/2 恢复。运行结果见[隔离测试](https://github.com/QianYuan1437/KeyboardLock/actions/workflows/guest.yml)。该实验不能代替特定笔记本和蓝牙硬件的实测。
 
-PowerToys Keyboard Manager 的单键映射按虚拟键码查表，无法给内置键盘与蓝牙键盘的同一个键分别设置规则。本项目从设备标识确定过滤对象。[微软实现](https://github.com/microsoft/PowerToys/blob/abe9f4ebc6535ea71cf13c20c3ffba59f1505530/src/modules/keyboardmanager/KeyboardManagerEngineLibrary/KeyboardEventHandlers.cpp#L420)
+PowerToys Keyboard Manager 的单键映射按虚拟键码查表，无法给内置键盘与蓝牙键盘的同一个键分别设置规则。本项目从设备标识确定过滤对象。[微软多键盘 FAQ](https://learn.microsoft.com/en-us/windows/powertoys/keyboard-manager#can-i-have-different-key-mappings-across-multiple-keyboards) · [映射源码](https://github.com/microsoft/PowerToys/blob/abe9f4ebc6535ea71cf13c20c3ffba59f1505530/src/modules/keyboardmanager/KeyboardManagerEngineLibrary/KeyboardEventHandlers.cpp#L420)
 
 ## 构建
 

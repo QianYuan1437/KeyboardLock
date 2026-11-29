@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO.Ports;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -21,8 +22,18 @@ internal static class Guest
         }
         return false;
     }
-    public static int Main()
+    public static int Main(string[] args)
     {
+        if (args.SequenceEqual(new[] { "--crash-child" }))
+        {
+            using (var ready = EventWaitHandle.OpenExisting("KeyboardLockGuestReady"))
+            using (new FilterSession(new WindowsKeyboards(), new Driver(), reason => Environment.Exit(2)))
+            {
+                ready.Set();
+                Thread.Sleep(30000);
+            }
+            return 0;
+        }
         using (var port = new SerialPort("COM2", 9600))
         {
             port.Open();
@@ -48,6 +59,27 @@ internal static class Guest
                 Thread.Sleep(650);
                 port.WriteLine("PHASE restore");
                 if (!SawF6(45000)) throw new Exception("restored PS/2 F6 failed");
+                Thread.Sleep(650);
+                using (var ready = new EventWaitHandle(false, EventResetMode.ManualReset, "KeyboardLockGuestReady"))
+                using (var child = Process.Start(new ProcessStartInfo(
+                    System.Reflection.Assembly.GetExecutingAssembly().Location, "--crash-child") {
+                    UseShellExecute = false, CreateNoWindow = true
+                }))
+                {
+                    try
+                    {
+                        if (!ready.WaitOne(10000)) throw new Exception("child did not lock");
+                        port.WriteLine("PHASE child");
+                        if (SawF6(5000)) throw new Exception("child lock leaked input");
+                    }
+                    finally
+                    {
+                        if (!child.HasExited) child.Kill();
+                        child.WaitForExit();
+                    }
+                }
+                port.WriteLine("PHASE crash-recovery");
+                if (!SawF6(45000)) throw new Exception("input did not recover after forced process exit");
                 port.WriteLine("PASS guest");
                 return 0;
             }
