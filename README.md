@@ -2,7 +2,7 @@
 
 把蓝牙键盘放在笔记本上打字。KeyboardLock 提供一个鼠标可操作的开关，按设备过滤内置键盘，松开开关或关闭窗口即可恢复输入。
 
-[项目主页](https://qianyuan1437.github.io/KeyboardLock/) · [Windows x64 下载](https://github.com/QianYuan1437/KeyboardLock/releases) · [Windows 自动化测试](https://github.com/QianYuan1437/KeyboardLock/actions/workflows/windows.yml)
+[项目主页](https://qianyuan1437.github.io/KeyboardLock/) · [下载 Windows x64 试用版](https://github.com/QianYuan1437/KeyboardLock/releases/download/v0.1.0/KeyboardLock-windows-x64.zip) · [全部版本](https://github.com/QianYuan1437/KeyboardLock/releases)
 
 ## 使用
 
@@ -23,11 +23,14 @@
 - 卸载。先关闭 KeyboardLock，在同一目录执行 `.\install-interception.exe /uninstall`，然后重启。若 Windows 拒绝加载驱动，请保留现有安全设置。
 - 工作机恢复。驱动涉及键盘和鼠标两个设备类。安装前可创建系统还原点。如果安装后两类设备都不能操作，可以在 Windows 恢复环境中选择系统还原并使用该还原点。[微软恢复说明](https://support.microsoft.com/en-us/windows/experience/backup-recovery/recovery-options-in-windows)
 
+隔离测试使用的上游 `Interception.zip` 的 SHA-256 为 `AD038963D6413055765128B0B931F6E765147C9916DBA79E65D872B261F9AF10`，可用 `Get-FileHash .\Interception.zip` 核对。
+
 ## 验证
 
-- 本地测试覆盖内置复合键盘识别、蓝牙/USB/虚拟设备排除、硬件 ID 冲突、部分失败回退、槽位更换、断开恢复和窗口按钮。模拟驱动测试可在普通 Windows 上运行。
-- Windows 原生只读测试会枚举当前键盘并实际调用随包 DLL。驱动未安装时，关闭按钮应不可用。
-- 独立虚拟机测试设计为在一次性 Windows 11 来宾里安装驱动，以相同的 F6 测试 PS/2 键盘关闭、USB 键盘放行和 PS/2 恢复。运行结果见[隔离测试](https://github.com/QianYuan1437/KeyboardLock/actions/workflows/guest.yml)。该实验不能代替特定笔记本和蓝牙硬件的实测。
+- **Windows 11 隔离测试通过。** 在全新 Windows 11 Enterprise LTSC x64 来宾里安装上游驱动并重启，用同一个 F6 验证模拟 PS/2 键盘输入被拦截、热插入的 USB 键盘输入到达桌面、正常开启恢复输入。强制终止正在过滤的进程后，PS/2 输入也恢复了。[完整按键与崩溃恢复记录](https://github.com/QianYuan1437/KeyboardLock/actions/runs/46245342702)
+- **安装与卸载通过。** 独立的 Windows Server 2025 环境核对了驱动签名，卸载后键盘和鼠标类过滤器列表均恢复到安装前的值。[驱动安装与卸载记录](https://github.com/QianYuan1437/KeyboardLock/actions/runs/46244360743)
+- **应用与网页通过。** 28 项检查覆盖复合键盘、蓝牙/USB/虚拟设备排除、标识冲突、部分失败回退、槽位更换、断开恢复和窗口开关。CI 另测发行程序启动退出、网页窄屏布局、鼠标与空格键切换。[Windows 构建与测试](https://github.com/QianYuan1437/KeyboardLock/actions/workflows/windows.yml)
+- **硬件边界。** 隔离测试的外接设备是模拟 USB 键盘。蓝牙排除有自动化用例，具体笔记本与蓝牙键盘组合仍需实机验证。
 
 PowerToys Keyboard Manager 的单键映射按虚拟键码查表，无法给内置键盘与蓝牙键盘的同一个键分别设置规则。本项目从设备标识确定过滤对象。[微软多键盘 FAQ](https://learn.microsoft.com/en-us/windows/powertoys/keyboard-manager#can-i-have-different-key-mappings-across-multiple-keyboards) · [映射源码](https://github.com/microsoft/PowerToys/blob/abe9f4ebc6535ea71cf13c20c3ffba59f1505530/src/modules/keyboardmanager/KeyboardManagerEngineLibrary/KeyboardEventHandlers.cpp#L420)
 

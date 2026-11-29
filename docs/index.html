@@ -17,7 +17,7 @@
     <section class="hero" aria-labelledby="title">
       <div><h1 id="title">给蓝牙键盘<br>腾个位置。</h1>
         <p class="lead">用鼠标关闭笔记本内置键盘，把蓝牙键盘放在上面打字。移开后，一键恢复。</p>
-        <a class="download" href="https://github.com/QianYuan1437/KeyboardLock/releases">查看 Windows 下载 <span aria-hidden="true">↓</span></a>
+        <a class="download" href="https://github.com/QianYuan1437/KeyboardLock/releases/download/v0.1.0/KeyboardLock-windows-x64.zip">下载 Windows 试用版 <span aria-hidden="true">↓</span></a>
         <p class="note">Windows x64 · 需要 Interception 过滤驱动</p>
       </div>
       <figure class="demo">
@@ -33,7 +33,7 @@
     </section>
     <section id="driver" class="info"><h2>使用前，先确认驱动</h2>
       <div><p>KeyboardLock 通过 Interception 识别并过滤内置键盘。初次安装驱动需要管理员权限和一次重启，此后从窗口切换。应用关闭时会释放过滤。</p>
-        <p>适用于能唯一识别的 ACPI / PS/2、I²C 键盘。驱动只声明测试至 Windows 10，Windows 11 的签名策略和硬件兼容性因机器而异。请先查看测试记录，再决定是否安装。</p>
+        <p>Windows 11 隔离测试已验证 PS/2 键盘拦截、外接 USB 键盘输入及程序异常退出后的恢复。实际笔记本与蓝牙键盘组合仍需验证。上游记录过反复热插拔后需要重启的情况。</p>
         <a href="https://github.com/QianYuan1437/KeyboardLock#驱动与兼容性">安装、卸载与测试记录 ↗</a></div>
     </section>
   </main>

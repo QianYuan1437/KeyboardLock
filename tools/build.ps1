@@ -10,7 +10,7 @@ try {
     if (!$vs) { throw 'Install Visual Studio C++ Build Tools for x64 first.' }
     & ./tools/native.cmd $vs
     if ($LASTEXITCODE) { throw 'User-mode library build failed' }
-    Copy-Item LICENSE,THIRD_PARTY.md,licenses/GPL-3.0.txt,licenses/Interception-LGPL.txt $out -Force
+    Copy-Item README.md,LICENSE,THIRD_PARTY.md,licenses/GPL-3.0.txt,licenses/Interception-LGPL.txt $out -Force
     Compress-Archive vendor/interception/*.c,vendor/interception/*.h,tools/native.cmd "$out/Interception-source.zip" -Force
     $refs = @('WindowsBase','PresentationFramework','PresentationCore') | ForEach-Object { "/r:$fw/WPF/$_.dll" }
     $flags = @('/nologo','/warnaserror+','/codepage:65001','/optimize+','/platform:x64','/r:System.Xaml.dll','/resource:src/Window.xaml,Window.xaml') + $refs
@@ -24,6 +24,6 @@ try {
         & ./build/Checks.exe
         if ($LASTEXITCODE) { throw 'Test failed' }
     }
-    $files = @('KeyboardLock.exe','KeyboardLock.Filter.dll','LICENSE','THIRD_PARTY.md','GPL-3.0.txt','Interception-LGPL.txt','Interception-source.zip')
+    $files = @('KeyboardLock.exe','KeyboardLock.Filter.dll','README.md','LICENSE','THIRD_PARTY.md','GPL-3.0.txt','Interception-LGPL.txt','Interception-source.zip')
     Compress-Archive ($files | ForEach-Object { Join-Path $out $_ }) build/KeyboardLock-windows-x64.zip -Force
 } finally { Pop-Location }

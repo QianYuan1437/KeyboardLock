@@ -171,6 +171,9 @@ InterceptionFilter INTERCEPTION_API interception_get_filter(InterceptionContext 
 
 void INTERCEPTION_API interception_set_filter(InterceptionContext context, InterceptionPredicate predicate, InterceptionFilter filter);
 
+/* Added by KeyboardLock on 2026-11-29. Returns nonzero on a successful write. */
+int INTERCEPTION_API interception_set_keyboard_filter_checked(InterceptionContext context, InterceptionDevice device, InterceptionFilter filter);
+
 InterceptionDevice INTERCEPTION_API interception_wait(InterceptionContext context);
 
 InterceptionDevice INTERCEPTION_API interception_wait_with_timeout(InterceptionContext context, unsigned long milliseconds);
