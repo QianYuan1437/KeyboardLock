@@ -11,6 +11,7 @@ jobs:
           ./tools/build.ps1 -Test
           New-Item -Type Directory build/oem
           Copy-Item tests/vm/install.bat,build/interception.dll build/oem
+          Copy-Item build/KeyboardLock/Interception-LGPL.txt,licenses/GPL-3.0.txt,THIRD_PARTY.md build/oem
           Copy-Item 'build/vendor/Interception/command line installer/install-interception.exe' build/oem
           $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           $src = @('src/Devices.cs','src/Filter.cs','tests/vm/Guest.cs') | ForEach-Object { (Resolve-Path $_).Path }

@@ -44,10 +44,10 @@ while time.monotonic() < deadline:
     if "FAIL " in log:
         raise SystemExit(log)
     if "PASS guest" in log:
-        assert seen == {"baseline", "locked", "external", "restore", "child", "crash-recovery"}
+        assert seen == {"capture", "baseline", "locked", "external", "restore", "child", "crash-recovery"}
         print(log)
         break
-    for phase in ("baseline", "locked", "external", "restore", "child", "crash-recovery"):
+    for phase in ("capture", "baseline", "locked", "external", "restore", "child", "crash-recovery"):
         if phase in seen or "PHASE " + phase not in log:
             continue
         seen.add(phase)

@@ -36,13 +36,35 @@ internal static class Guest
         }
         using (var port = new SerialPort("COM2", 9600))
         {
+            port.Encoding = System.Text.Encoding.UTF8;
             port.Open();
             try
             {
                 var devices = new WindowsKeyboards();
                 foreach (var k in devices.Scan()) port.WriteLine("KBD " + k.HardwareId + " internal=" + (k.Group != null));
                 using (var driver = new Driver())
+                {
                     for (int n = 1; n <= 10; n++) port.WriteLine("SLOT " + n + " " + driver.HardwareId(n));
+                    foreach (var pair in FilterSession.Match(devices.Scan(), driver))
+                    {
+                        driver.Filter(pair.Key, true);
+                        port.WriteLine("MASK set=0x" + Driver.KeyboardMask.ToString("X4")
+                            + " read=0x" + driver.Mask(pair.Key).ToString("X4") + " id=" + driver.HardwareId(pair.Key));
+                        port.WriteLine("PHASE capture");
+                        int input = driver.Wait(10000);
+                        Stroke down;
+                        if (input != pair.Key || !driver.Read(input, out down))
+                            throw new Exception("driver did not capture test key, slot=" + input);
+                        int release = driver.Wait(2000);
+                        Stroke up;
+                        if (release != input || !driver.Read(release, out up) || down.Code != 0x40 || down.Code != up.Code ||
+                            (down.State & 1) != 0 || (up.State & 1) == 0)
+                            throw new Exception("driver did not capture the matching key-up");
+                        port.WriteLine("CAPTURE make and break verified");
+                        driver.Filter(pair.Key, false);
+                        port.WriteLine("MASK clear=0x" + driver.Mask(pair.Key).ToString("X4"));
+                    }
+                }
                 port.WriteLine("PHASE baseline");
                 if (!SawF6(45000)) throw new Exception("missing baseline PS/2 input");
                 Thread.Sleep(650);

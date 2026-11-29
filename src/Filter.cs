@@ -24,6 +24,9 @@ namespace KeyboardLock
     {
         private IntPtr context;
         private const string Library = "interception.dll";
+        // Only these seven bits are defined for keyboards in interception.h.
+        // Reserved bits from FILTER_KEY_ALL need not survive a round trip.
+        internal const ushort KeyboardMask = 0x007f;
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         private delegate int Predicate(int slot);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -56,10 +59,11 @@ namespace KeyboardLock
             if (count == 0 || count > bytes.Length || count % 2 != 0) return "";
             return Encoding.Unicode.GetString(bytes, 0, (int)count).Split('\0')[0];
         }
-        public bool Filtered(int slot) { return interception_get_filter(context, slot) == 0xffff; }
+        internal ushort Mask(int slot) { return interception_get_filter(context, slot); }
+        public bool Filtered(int slot) { return (Mask(slot) & KeyboardMask) == KeyboardMask; }
         public void Filter(int slot, bool on)
         {
-            interception_set_filter(context, n => n == slot ? 1 : 0, (ushort)(on ? 0xffff : 0));
+            interception_set_filter(context, n => n == slot ? 1 : 0, (ushort)(on ? KeyboardMask : 0));
         }
         public int Wait(int milliseconds) { return interception_wait_with_timeout(context, (uint)milliseconds); }
         public bool Read(int slot, out Stroke stroke) { return interception_receive(context, slot, out stroke, 1) == 1; }
