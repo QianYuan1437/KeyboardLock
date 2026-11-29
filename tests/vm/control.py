@@ -2,11 +2,13 @@
 import json
 import pathlib
 import socket
+import subprocess
 import time
 
 root = pathlib.Path("vm-control")
 seen = set()
 deadline = time.monotonic() + 45 * 60
+next_health_check = 0
 
 
 def execute(command, args=None):
@@ -30,6 +32,13 @@ def press():
 
 
 while time.monotonic() < deadline:
+    if time.monotonic() >= next_health_check:
+        running = subprocess.check_output(
+            ["docker", "inspect", "-f", "{{.State.Running}}", "keyboard-guest"], text=True)
+        if running.strip() != "true":
+            raise SystemExit("Disposable guest stopped before test completion")
+        subprocess.run(["docker", "logs", "--tail", "2", "keyboard-guest"], check=True)
+        next_health_check = time.monotonic() + 60
     path = root / "guest.log"
     log = path.read_text(errors="replace") if path.exists() else ""
     if "FAIL " in log:

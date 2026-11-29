@@ -1,0 +1,45 @@
+name: Driver install and uninstall
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./tools/build.ps1
+      - name: Compare keyboard and mouse filters before and after uninstall
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Requires disposable hosted runner' }
+          $installer = (Resolve-Path 'build/vendor/Interception/command line installer/install-interception.exe').Path
+          $classes = @('{4d36e96b-e325-11ce-bfc1-08002be10318}', '{4d36e96f-e325-11ce-bfc1-08002be10318}')
+          function Snapshot {
+            foreach ($class in $classes) {
+              $path = "HKLM:\SYSTEM\CurrentControlSet\Control\Class\$class"
+              (Get-ItemPropertyValue -LiteralPath $path -Name UpperFilters) -join ','
+            }
+          }
+          $before = @(Snapshot)
+          Write-Host "Before install: $before"
+          try {
+            & $installer /install
+            if ($LASTEXITCODE) { throw "Driver installer returned $LASTEXITCODE" }
+            $installed = @(Snapshot)
+            Write-Host "After install: $installed"
+            if ($installed[0].Split(',') -notcontains 'keyboard' -or $installed[1].Split(',') -notcontains 'mouse') {
+              throw 'Installer did not register both class filters'
+            }
+            foreach ($name in @('keyboard','mouse')) {
+              $file = Join-Path $env:SystemRoot "System32/drivers/$name.sys"
+              $signature = Get-AuthenticodeSignature $file
+              Write-Host "$name signature: $($signature.Status)"
+              if ($signature.Status -ne 'Valid') { throw 'Driver signature was not accepted' }
+            }
+          } finally {
+            & $installer /uninstall
+            $restored = @(Snapshot)
+            Write-Host "After uninstall: $restored"
+            if (($before -join '|') -cne ($restored -join '|')) { throw 'Original filters were not restored' }
+          }

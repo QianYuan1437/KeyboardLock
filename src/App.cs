@@ -17,6 +17,8 @@ namespace KeyboardLock
 {
     internal sealed class Panel
     {
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int key);
         private readonly Window window;
         private readonly Button toggle, refresh;
         private readonly TextBlock status, detail;
@@ -76,6 +78,12 @@ namespace KeyboardLock
             if (active != null) { Stop(); Refresh(null); return; }
             try
             {
+                // A modifier already held down would otherwise lose its key-up.
+                if (Enumerable.Range(8, 247).Any(key => (GetAsyncKeyState(key) & 0x8000) != 0))
+                {
+                    detail.Text = "请先松开键盘上按住的键，再点击关闭。";
+                    return;
+                }
                 FilterSession starting = null;
                 starting = new FilterSession(devices, open(), reason =>
                     window.Dispatcher.BeginInvoke(new Action(() => {

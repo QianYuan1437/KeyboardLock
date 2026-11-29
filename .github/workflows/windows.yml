@@ -8,6 +8,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: ./tools/build.ps1 -Test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/site.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: KeyboardLock-windows-x64

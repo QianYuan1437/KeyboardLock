@@ -18,7 +18,6 @@ namespace KeyboardLock
     internal interface IKeyboards
     {
         Keyboard[] Scan();
-
     }
 
     internal static class Identity
@@ -102,14 +101,16 @@ namespace KeyboardLock
         private static Keyboard Inspect(string id, uint node)
         {
             uint parent, child;
+            var key = new Keyboard { Id = id, HardwareId = Property(node, 2).FirstOrDefault(), State = Status(node) };
+            // Keep non-target keyboards in the inventory for collision detection.
             if (!Property(node, 9).Contains(KeyboardClass, StringComparer.OrdinalIgnoreCase) ||
                 CM_Get_Child(out child, node, 0) != NoDevNode || CM_Get_Parent(out parent, node, 0) != 0)
-                return null;
+                return key;
             var parentId = new StringBuilder(200);
             Check(CM_Get_Device_IDW(parent, parentId, (uint)parentId.Capacity, 0), "读取连接位置");
-            string group = Identity.Group(id, parentId.ToString(), Property(node, 5).FirstOrDefault(),
+            key.Group = Identity.Group(id, parentId.ToString(), Property(node, 5).FirstOrDefault(),
                 Property(parent, 5).FirstOrDefault(), Property(parent, 2).Concat(Property(parent, 3)));
-            return new Keyboard { Id = id, Group = group, HardwareId = Property(node, 2).FirstOrDefault(), State = Status(node) };
+            return key;
         }
 
         public Keyboard[] Scan()
@@ -123,7 +124,7 @@ namespace KeyboardLock
                 if (result == BufferSmall) continue;
                 Check(result, "枚举键盘");
                 return new string(ids).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Select(id => Inspect(id, Locate(id))).Where(k => k != null).ToArray();
+                    .Select(id => Inspect(id, Locate(id))).ToArray();
             }
             throw new InvalidOperationException("设备列表正在变化，请刷新后重试。");
         }
