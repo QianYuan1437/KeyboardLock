@@ -1,0 +1,50 @@
+name: Isolated Windows keyboard test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          ./tools/build.ps1 -Test
+          New-Item -Type Directory build/oem
+          Copy-Item tests/vm/install.bat,build/interception.dll build/oem
+          Copy-Item 'build/vendor/Interception/command line installer/install-interception.exe' build/oem
+          $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $src = @('src/Devices.cs','src/Filter.cs','tests/vm/Guest.cs') | ForEach-Object { (Resolve-Path $_).Path }
+          & $fw /nologo /codepage:65001 /platform:x64 /out:build/oem/Guest.exe @src
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guest-payload
+          path: build/oem
+          retention-days: 1
+  guest:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: guest-payload
+          path: oem
+      - name: Start disposable Windows 11 Enterprise LTSC evaluation
+        run: |
+          test -c /dev/kvm
+          # Free preinstalled SDKs only on the ephemeral hosted runner.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          mkdir vm-control
+          docker run -d --name keyboard-guest --device=/dev/kvm --device=/dev/net/tun --cap-add NET_ADMIN \
+            -e VERSION=11l -e RAM_SIZE=4G -e CPU_CORES=2 -e DISK_SIZE=64G -e DISK_FMT=qcow2 \
+            -e 'ARGUMENTS=-device qemu-xhci,id=keybus -qmp unix:/kb/monitor,server=on,wait=off -chardev file,id=probe,path=/kb/guest.log -device isa-serial,chardev=probe,index=1' \
+            -v "$PWD/oem:/oem:ro" -v "$PWD/vm-control:/kb" dockurr/windows:6.06
+      - name: Verify PS/2 filtering and USB pass-through
+        run: sudo python3 tests/vm/control.py
+      - if: always()
+        run: |
+          docker logs --tail 80 keyboard-guest || true
+          sudo cat vm-control/guest.log || true
+          docker rm -f keyboard-guest || true

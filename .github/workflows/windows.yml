@@ -1,0 +1,14 @@
+name: Windows tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./tools/build.ps1 -Test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KeyboardLock-windows-x64
+          path: build/KeyboardLock-windows-x64.zip

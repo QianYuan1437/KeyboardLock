@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ed">
+  <meta name="description" content="把蓝牙键盘放在笔记本上，用鼠标切换内置键盘输入。了解 KeyboardLock 的驱动要求与兼容性。">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <title>KeyboardLock · 内置键盘开关</title>
+</head>
+<body>
+  <header><a class="brand" href="./"><img src="icon.png" alt="" width="36" height="36">KeyboardLock</a>
+    <nav aria-label="项目导航"><a href="#driver">驱动说明</a><a lang="en" href="https://github.com/QianYuan1437/KeyboardLock">GitHub ↗</a></nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div><h1 id="title">给蓝牙键盘<br>腾个位置。</h1>
+        <p class="lead">用鼠标关闭笔记本内置键盘，把蓝牙键盘放在上面打字。移开后，一键恢复。</p>
+        <a class="download" href="https://github.com/QianYuan1437/KeyboardLock/releases">查看 Windows 下载 <span aria-hidden="true">↓</span></a>
+        <p class="note">Windows x64 · 需要 Interception 过滤驱动</p>
+      </div>
+      <figure class="demo">
+        <figcaption>开关演示 <small>仅影响此图</small></figcaption>
+        <div class="deck" aria-hidden="true">
+          <div class="board outer"><div class="keys"></div><span>蓝牙键盘</span></div>
+          <div class="board inner"><div class="keys"></div><span>内置键盘</span></div>
+        </div>
+        <div class="control"><div><small>内置键盘</small><strong id="state" aria-live="polite">可正常输入</strong></div>
+          <button id="switch" role="switch" aria-label="过滤内置键盘输入" aria-checked="false" hidden><i></i></button>
+        </div>
+      </figure>
+    </section>
+    <section id="driver" class="info"><h2>使用前，先确认驱动</h2>
+      <div><p>KeyboardLock 通过 Interception 识别并过滤内置键盘。初次安装驱动需要管理员权限和一次重启，此后从窗口切换。应用关闭时会释放过滤。</p>
+        <p>适用于能唯一识别的 ACPI / PS/2、I²C 键盘。驱动只声明测试至 Windows 10，Windows 11 的签名策略和硬件兼容性因机器而异。请先查看测试记录，再决定是否安装。</p>
+        <a href="https://github.com/QianYuan1437/KeyboardLock#驱动与兼容性">安装、卸载与测试记录 ↗</a></div>
+    </section>
+  </main>
+  <footer>KeyboardLock <a href="https://github.com/QianYuan1437/KeyboardLock/releases">版本记录 ↗</a></footer>
+  <script src="demo.js"></script>
+</body>
+</html>
