@@ -10,16 +10,23 @@ jobs:
       - run: ./tools/build.ps1 -Test
       - name: Start and close the packaged application
         run: |
-          $app = Start-Process ./build/KeyboardLock/KeyboardLock.exe -PassThru -WindowStyle Hidden
+          $info = [Diagnostics.ProcessStartInfo]::new((Resolve-Path ./build/KeyboardLock/KeyboardLock.exe))
+          $info.UseShellExecute = $false
+          $app = [Diagnostics.Process]::Start($info)
           try {
             if (!$app.WaitForInputIdle(15000)) { throw 'Application did not initialize' }
-            for ($n=0; $n -lt 60 -and !$app.MainWindowHandle; $n++) {
+            for ($n=0; $n -lt 60 -and $app.MainWindowTitle -ne 'KeyboardLock'; $n++) {
               Start-Sleep -Milliseconds 150
               $app.Refresh()
             }
-            if (!$app.CloseMainWindow() -or !$app.WaitForExit(5000) -or $app.ExitCode -ne 0) {
-              throw 'Window did not close cleanly'
-            }
+            if ($app.MainWindowTitle -ne 'KeyboardLock') { throw "Unexpected window: $($app.MainWindowTitle)" }
+            if (!$app.CloseMainWindow()) { throw 'Could not send WM_CLOSE' }
+            if (!$app.WaitForExit(5000)) { throw 'Application did not exit' }
+            if ($app.ExitCode -ne 0) { throw "Exit status $($app.ExitCode)" }
+          } catch {
+            Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue |
+              Where-Object ProviderName -in '.NET Runtime','Application Error' | Select-Object -ExpandProperty Message
+            throw
           } finally {
             if (!$app.HasExited) { $app.Kill() }
           }
