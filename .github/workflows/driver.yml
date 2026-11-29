@@ -37,6 +37,17 @@ jobs:
               Write-Host "$name signature: $($signature.Status)"
               if ($signature.Status -ne 'Valid') { throw 'Driver signature was not accepted' }
             }
+            # The full post-reboot test runs separately in Windows 11.
+            foreach ($name in @('keyboard','mouse')) {
+              sc.exe start $name
+              if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1056) { throw "Driver failed to load: $name ($LASTEXITCODE)" }
+            }
+            $src = @('src/Devices.cs','src/Filter.cs','tests/vm/MaskProbe.cs') | ForEach-Object { (Resolve-Path $_).Path }
+            & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /platform:x64 /out:build/MaskProbe.exe @src
+            if ($LASTEXITCODE) { throw 'Mask probe build failed' }
+            Copy-Item build/KeyboardLock/interception.dll build/interception.dll
+            & ./build/MaskProbe.exe
+            if ($LASTEXITCODE) { throw 'Unable to inspect native driver filter mask' }
           } finally {
             & $installer /uninstall
             $restored = @(Snapshot)
