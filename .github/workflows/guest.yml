@@ -9,8 +9,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           ./tools/build.ps1 -Test
+          ./tools/get-driver.ps1
           New-Item -Type Directory build/oem
-          Copy-Item tests/vm/install.bat,build/interception.dll build/oem
+          Copy-Item tests/vm/install.bat,build/KeyboardLock.Filter.dll build/oem
           Copy-Item build/KeyboardLock/Interception-LGPL.txt,licenses/GPL-3.0.txt,THIRD_PARTY.md build/oem
           Copy-Item 'build/vendor/Interception/command line installer/install-interception.exe' build/oem
           $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"

@@ -28,7 +28,11 @@ internal static class Checks
         internal volatile bool Closed;
         internal Fake() { Ids[2] = "kbd_a"; Ids[7] = "KBD_B"; Ids[1] = "BT_KEY"; }
         public string HardwareId(int n) { string id; return Ids.TryGetValue(n, out id) ? id : ""; }
-        public void Filter(int n, bool on) { if (n != RejectedSlot) Filters[n] = on; }
+        public void Filter(int n, bool on)
+        {
+            if (n == RejectedSlot) throw new InvalidOperationException("driver rejected slot");
+            Filters[n] = on;
+        }
         public bool Filtered(int n) { bool on; return Filters.TryGetValue(n, out on) && on; }
         public int Wait(int ms) { int n; if (Events.TryDequeue(out n)) return n; Thread.Sleep(2); return 0; }
         public bool Read(int n, out Stroke key) { key = new Stroke { Code = 45 }; Interlocked.Increment(ref ReadCount); return true; }

@@ -6,7 +6,7 @@
 
 ## 使用
 
-1. 阅读下方的驱动要求和测试记录，解压 Windows x64 发行包，保留同目录的 `interception.dll`。
+1. 阅读下方的驱动要求和测试记录，解压 Windows x64 发行包，保留同目录的 `KeyboardLock.Filter.dll`。
 2. 运行 `KeyboardLock.exe`。界面会检查系统设备和驱动能否唯一匹配内置键盘。
 3. 松开按键，点击 **关闭内置键盘**。显示 **已关闭输入** 后放上蓝牙键盘。
 4. 移开蓝牙键盘，用鼠标点击 **开启内置键盘**，或关闭窗口。会话锁定、休眠或目标设备断开时也会结束过滤。
@@ -21,6 +21,7 @@
 
 - 安装。确认兼容后，从[上游发行页](https://github.com/oblitum/Interception/releases/tag/v1.0.1)下载 `Interception.zip`，在管理员终端进入 `command line installer`，执行 `.\install-interception.exe /install`，保存工作后自行重启。
 - 卸载。先关闭 KeyboardLock，在同一目录执行 `.\install-interception.exe /uninstall`，然后重启。若 Windows 拒绝加载驱动，请保留现有安全设置。
+- 工作机恢复。驱动涉及键盘和鼠标两个设备类。安装前可创建系统还原点。如果安装后两类设备都不能操作，可以在 Windows 恢复环境中选择系统还原并使用该还原点。[微软恢复说明](https://support.microsoft.com/en-us/windows/experience/backup-recovery/recovery-options-in-windows)
 
 ## 验证
 
@@ -32,6 +33,6 @@ PowerToys Keyboard Manager 的单键映射按虚拟键码查表，无法给内�
 
 ## 构建
 
-在 x64 Windows 的 PowerShell 中运行 `.\tools\build.ps1 -Test`。脚本使用系统自带 C# 编译器，下载并校验固定版本的上游库。便携包输出到 `build/KeyboardLock-windows-x64.zip`。构建和默认测试只在项目目录写入文件。
+在 x64 Windows 的 PowerShell 中运行 `.\tools\build.ps1 -Test`。构建需要 Visual Studio 的 x64 C++ 工具和 Windows SDK。脚本使用系统 C# 编译器，并从仓库内的源码编译用户态库，可离线运行。便携包输出到 `build/KeyboardLock-windows-x64.zip`。构建和默认测试只在项目目录写入文件。
 
 应用源代码采用 MIT 许可。过滤驱动与库的授权见 [THIRD_PARTY.md](THIRD_PARTY.md)。

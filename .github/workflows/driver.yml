@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: ./tools/build.ps1
+      - run: ./tools/get-driver.ps1
       - name: Compare keyboard and mouse filters before and after uninstall
         shell: pwsh
         run: |

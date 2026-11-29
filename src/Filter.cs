@@ -10,7 +10,6 @@ namespace KeyboardLock
     internal interface IFilter : IDisposable
     {
         string HardwareId(int slot);
-        bool Filtered(int slot);
         void Filter(int slot, bool on);
         int Wait(int milliseconds);
         bool Read(int slot, out Stroke stroke);
@@ -23,12 +22,9 @@ namespace KeyboardLock
     internal sealed class Driver : IFilter
     {
         private IntPtr context;
-        private const string Library = "interception.dll";
-        // Only these seven bits are defined for keyboards in interception.h.
-        // Reserved bits from FILTER_KEY_ALL need not survive a round trip.
+        private const string Library = "KeyboardLock.Filter.dll";
+        // The seven keyboard event bits defined by the upstream header.
         internal const ushort KeyboardMask = 0x007f;
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        private delegate int Predicate(int slot);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
         private static extern IntPtr interception_create_context();
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -37,8 +33,8 @@ namespace KeyboardLock
         private static extern uint interception_get_hardware_id(IntPtr ctx, int slot, [Out] byte[] buffer, uint size);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
         private static extern ushort interception_get_filter(IntPtr ctx, int slot);
-        [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-        private static extern void interception_set_filter(IntPtr ctx, Predicate select, ushort filter);
+        [DllImport(Library, CallingConvention = CallingConvention.Cdecl, SetLastError = true)]
+        private static extern int interception_set_keyboard_filter_checked(IntPtr ctx, int slot, ushort filter);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
         private static extern int interception_wait_with_timeout(IntPtr ctx, uint milliseconds);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -60,10 +56,10 @@ namespace KeyboardLock
             return Encoding.Unicode.GetString(bytes, 0, (int)count).Split('\0')[0];
         }
         internal ushort Mask(int slot) { return interception_get_filter(context, slot); }
-        public bool Filtered(int slot) { return (Mask(slot) & KeyboardMask) == KeyboardMask; }
         public void Filter(int slot, bool on)
         {
-            interception_set_filter(context, n => n == slot ? 1 : 0, (ushort)(on ? KeyboardMask : 0));
+            if (interception_set_keyboard_filter_checked(context, slot, (ushort)(on ? KeyboardMask : 0)) == 0)
+                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "驱动未接受键盘过滤请求。");
         }
         public int Wait(int milliseconds) { return interception_wait_with_timeout(context, (uint)milliseconds); }
         public bool Read(int slot, out Stroke stroke) { return interception_receive(context, slot, out stroke, 1) == 1; }
@@ -114,7 +110,6 @@ namespace KeyboardLock
                     if (!Ids.Equals(driver.HardwareId(pair.Key), pair.Value))
                         throw new InvalidOperationException("键盘连接已变化。");
                     driver.Filter(pair.Key, true);
-                    if (!driver.Filtered(pair.Key)) throw new InvalidOperationException("驱动未确认关闭。");
                 }
                 worker = new Thread(() => Pump(ended)) { IsBackground = true };
                 worker.Start();
@@ -145,7 +140,7 @@ namespace KeyboardLock
                         // Consume this stroke only. No key history is retained.
                     }
                     if (clock.ElapsedMilliseconds < 750) continue;
-                    if (targets.Any(p => !Ids.Equals(driver.HardwareId(p.Key), p.Value) || !driver.Filtered(p.Key)))
+                    if (targets.Any(p => !Ids.Equals(driver.HardwareId(p.Key), p.Value)))
                         throw new InvalidOperationException("键盘接口已断开，已结束过滤。");
                     clock.Restart();
                 }
