@@ -91,14 +91,21 @@ internal static class Checks
             Check(ended.WaitOne(2500) && fake.Closed, "idle unplug releases filters");
         }
         var window = App.LoadWindow();
-        new KeyboardLock.Panel(window, dev, () => new Fake());
+        Fake lastDriver = null;
+        bool held = true;
+        new KeyboardLock.Panel(window, dev, () => lastDriver = new Fake(), () => held);
         var button = (Button)window.FindName("Toggle");
         Check(button.IsEnabled, "WPF ready");
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(lastDriver.Closed && (string)button.Content == "关闭内置键盘", "held modifier prevents lock");
+        held = false;
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check((string)button.Content == "开启内置键盘", "WPF lock action");
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check((string)button.Content == "关闭内置键盘", "WPF unlock action");
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         window.Close();
+        Check(lastDriver.Closed && lastDriver.Filters.IsEmpty, "closing locked window releases driver");
         window = App.LoadWindow();
         new KeyboardLock.Panel(window, dev, () => { throw new InvalidOperationException("driver unavailable"); });
         Check(!((Button)window.FindName("Toggle")).IsEnabled, "missing driver disables lock");

@@ -24,14 +24,16 @@ namespace KeyboardLock
         private readonly TextBlock status, detail;
         private readonly IKeyboards devices;
         private readonly Func<IFilter> open;
+        private readonly Func<bool> keysHeld;
         private FilterSession active;
         private bool closed;
 
-        internal Panel(Window window, IKeyboards devices, Func<IFilter> open)
+        internal Panel(Window window, IKeyboards devices, Func<IFilter> open, Func<bool> keysHeld = null)
         {
             this.window = window;
             this.devices = devices;
             this.open = open;
+            this.keysHeld = keysHeld ?? (() => Enumerable.Range(8, 247).Any(key => (GetAsyncKeyState(key) & 0x8000) != 0));
             toggle = (Button)window.FindName("Toggle");
             refresh = (Button)window.FindName("Refresh");
             status = (TextBlock)window.FindName("Status");
@@ -79,7 +81,7 @@ namespace KeyboardLock
             try
             {
                 // A modifier already held down would otherwise lose its key-up.
-                if (Enumerable.Range(8, 247).Any(key => (GetAsyncKeyState(key) & 0x8000) != 0))
+                if (keysHeld())
                 {
                     detail.Text = "请先松开键盘上按住的键，再点击关闭。";
                     return;
