@@ -42,6 +42,13 @@ try {
     });
   }
   const js = async expression => (await call('Runtime.evaluate', { expression, returnByValue: true })).result.value;
+  // DevTools can expose the file tab before its script or icon has loaded.
+  const loaded = 'location.protocol === "file:" && document.readyState === "complete"';
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (await js(loaded)) break;
+    await delay(50);
+  }
+  assert.ok(await js(loaded), 'page and subresources loaded');
   for (const width of [320, 920]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 740, deviceScaleFactor: 1, mobile: false });
     assert.ok(await js('document.documentElement.scrollWidth <= innerWidth'), 'no overflow at ' + width);
